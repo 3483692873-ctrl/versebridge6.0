@@ -36,6 +36,7 @@ class TranslationRequest(BaseModel):
     meter: Literal["iambic", "trochaic", "dactylic", "free"] = "iambic"
     target_syllables: int = Field(default=8, ge=0, le=20)
     versions: int = Field(default=3, ge=1, le=5)
+    audience: Literal["general", "literary", "learner", "international"] = "general"
 
 
 IPA_MAP = {
@@ -242,6 +243,13 @@ DEMO_VERSIONS = [
     {
         "name": "A · 忠实译本",
         "style": "语义忠实优先",
+        "overall_rationale": "本译本优先交代诗中可见的景物与动作关系：床前的月光、由月光引发的霜之错觉，以及抬头与低头之间的情感转折。表达尽量清楚，但英语诗行的韵律感较弱。",
+        "line_by_line": [
+            {"original": "床前明月光", "translation": "Moonlight shines before my bed;", "reason": "保留“床前”这一空间位置和“明月光”的视觉中心。用 shines 呈现光线状态，表达直接，未额外添加人物情绪。", "key_choices": [{"source": "明月光", "target": "moonlight", "reason": "以英语常用复合词呈现月光，不拆成生硬的逐字对应。"}]},
+            {"original": "疑是地上霜", "translation": "I wonder if frost lies ahead.", "reason": "保留诗人把月光误认为地霜的感知过程。疑是译为 I wonder if，显化原诗省略的心理主体。"},
+            {"original": "举头望明月", "translation": "I raise my head to watch the moon,", "reason": "将“举头”处理为自然英语动作表达 raise my head，保留视线向上的动作。"},
+            {"original": "低头思故乡", "translation": "I lower it, homesick and soon.", "reason": "尝试呈现低头后的思乡情绪，但 homesick 将“思故乡”解释为情绪状态，soon 的语义并不充分对应原文，建议人工修订。"}
+        ],
         "lines": [
             "Moonlight shines before my bed;",
             "I wonder if frost lies ahead.",
@@ -260,6 +268,13 @@ DEMO_VERSIONS = [
     {
         "name": "B · 韵律译本",
         "style": "音韵形式优先",
+        "overall_rationale": "本译本以两组相邻尾韵组织四行诗句，前两行 gleams / seems，后两行 high / sigh。为了让英文诗行形成较明显的声音回环，末句将“思故乡”转化为带有叹息色彩的表达，情感更外显，语义也因此有所增补。",
+        "line_by_line": [
+            {"original": "床前明月光", "translation": "Before my bed, the moonlight gleams,", "reason": "将空间状语置于句首，再以 gleams 收束，兼顾画面与 A 韵脚。"},
+            {"original": "疑是地上霜", "translation": "Like frost that coats the earth, it seems.", "reason": "用 Like frost 保留比喻式错觉，并以 seems 与 gleams 构成近乎同韵的尾韵。"},
+            {"original": "举头望明月", "translation": "I lift my eyes; the moon rides high,", "reason": "lift my eyes 比逐字翻译“举头”更符合英语表达；rides high 将月亮置于高处，同时为 B 韵组提供韵脚。"},
+            {"original": "低头思故乡", "translation": "I bow my head; for home I sigh.", "reason": "bow my head 保留低头动作；for home I sigh 将思乡情绪转为可听见的叹息，以 sigh 与 high 押韵，但增加了原文没有明说的叹息意象。"}
+        ],
         "lines": [
             "Before my bed, the moonlight gleams,",
             "Like frost that coats the earth, it seems.",
@@ -278,6 +293,13 @@ DEMO_VERSIONS = [
     {
         "name": "C · 综合诗译",
         "style": "语义、韵律与意境平衡",
+        "overall_rationale": "本译本尝试在月光与霜的视觉联系、抬头与低头的动作对照之间建立英语诗行。部分修辞为了追求声音和画面感而超出原文，尤其末句的 rune 并非原诗文化意象，不能视为准确对应。",
+        "line_by_line": [
+            {"original": "床前明月光", "translation": "Beside my bed, pale moonlight gleams,", "reason": "pale 强调月光的清冷色调，beside my bed 保留空间关系；gleams 负责建立 A 韵。"},
+            {"original": "疑是地上霜", "translation": "Like frost afloat in silver dreams.", "reason": "保留霜的比喻，但 silver dreams 是额外的诗性修辞，并非原诗明示内容。"},
+            {"original": "举头望明月", "translation": "I raise my gaze to meet the moon,", "reason": "gaze 比 look 更突出凝望意味；to meet the moon 带有拟人化色彩。"},
+            {"original": "低头思故乡", "translation": "Then think of home beneath its rune.", "reason": "试图以 moon / rune 构成 B 韵，但 rune 与中国诗歌的故乡意象缺少可靠关联，语义偏移较大，不建议直接采用。"}
+        ],
         "lines": [
             "Beside my bed, pale moonlight gleams,",
             "Like frost afloat in silver dreams.",
@@ -324,7 +346,9 @@ async def generate_with_llm(req: TranslationRequest) -> dict[str, Any]:
     }
     meter_names = {"iambic": "抑扬格（iambic）", "trochaic": "扬抑格（trochaic）", "dactylic": "扬抑抑格（dactylic）", "free": "自由诗节奏（free verse）"}
 
-    system_prompt = """你是一名兼具中国古典诗歌研究、英诗韵律学和诗歌翻译经验的译者。请根据用户设定生成英文诗歌候选译本。\n必须只输出合法JSON，不要Markdown代码围栏。\nJSON结构：{\"versions\":[{\"name\":\"版本名称\",\"style\":\"策略\",\"lines\":[\"英文诗行1\",\"英文诗行2\"],\"translation_notes\":[\"翻译取舍说明\"],\"cultural_notes\":[{\"term\":\"原诗意象\",\"meaning\":\"面向英语读者的文化解释\"}]}]}\n要求：1. 每个版本的英文诗行数应与原诗行数尽量对应；2. 不得把音节数量等同于严格格律；3. 不得声称尚未实际检测的押韵或格律“已通过”；4. 为满足押韵而改变原意时，必须在translation_notes中明确指出；5. 避免生硬、倒装过度或为凑韵编造原诗没有的文化信息；6. 不同版本应体现不同翻译策略。"""
+    system_prompt = """你是一名中国古典诗歌研究者、英诗译者和英语诗歌韵律研究者。你的首要任务是让用户看见“译文是什么”以及“为什么这样译”，音韵形式是辅助目标，不得凌驾于诗意和英语自然表达之上。
+只输出合法JSON，不要Markdown代码围栏。结构：{\"versions\":[{\"name\":\"版本名称\",\"style\":\"策略说明\",\"lines\":[\"英文诗行\"],\"overall_rationale\":\"整体翻译思路，解释语义、意象、语气和形式取舍\",\"line_by_line\":[{\"original\":\"对应中文原句\",\"translation\":\"对应英文译句\",\"reason\":\"具体解释关键词、句法、意象、语气与节奏的选择\",\"key_choices\":[{\"source\":\"中文词语\",\"target\":\"英文表达\",\"reason\":\"选择理由\"}]}],\"cultural_notes\":[{\"term\":\"文化意象\",\"meaning\":\"文化含义及本诗语境\",\"translation_handling\":\"译文如何处理\"}],\"tradeoffs\":[\"无法完全兼顾之处及原因\"]}]}。
+要求：1. 每个版本的英文行数尽量对应原诗句数；2. line_by_line必须逐句对应，不能泛泛而谈；3. overall_rationale必须解释整体策略；4. 说明具体词语选择，例如为何用 gaze 而不是 look；5. 说明语义、意象、英语自然度、韵律之间的取舍；6. 若为押韵改变原意，明确指出；7. 不得编造典故、文化知识或作者意图；8. 不得声称未检测的格律已通过；9. 译文应自然、可朗读，避免为凑韵而生硬倒装；10. 不同版本须体现真实策略差异。"""
 
     user_prompt = {
         "title": req.title,
@@ -336,7 +360,7 @@ async def generate_with_llm(req: TranslationRequest) -> dict[str, Any]:
         "english_meter": meter_names[req.meter],
         "target_syllables_per_line": req.target_syllables or "不设固定音节数",
         "number_of_versions": req.versions,
-        "audience": "希望理解中国诗歌的英语读者，同时兼顾文学研究者",
+        "audience": {"general": "普通英语读者", "literary": "文学研究者", "learner": "英语学习者", "international": "外籍诗词爱好者（需要适当解释中国古典诗歌的文化语境，避免默认读者熟悉中国典故与诗学传统）"}[req.audience],
     }
     payload = {
         "model": model,
@@ -364,12 +388,16 @@ async def generate_with_llm(req: TranslationRequest) -> dict[str, Any]:
         lines = [str(x).strip() for x in lines if str(x).strip()]
         if not lines:
             continue
+        line_by_line = item.get("line_by_line", []) if isinstance(item.get("line_by_line", []), list) else []
         normalized.append({
             "name": str(item.get("name", f"版本 {idx + 1}")),
             "style": str(item.get("style", "AI生成")),
             "lines": lines,
+            "overall_rationale": str(item.get("overall_rationale", "模型未提供整体翻译说明。")),
+            "line_by_line": line_by_line,
             "translation_notes": item.get("translation_notes", []) if isinstance(item.get("translation_notes", []), list) else [],
             "cultural_notes": item.get("cultural_notes", []) if isinstance(item.get("cultural_notes", []), list) else [],
+            "tradeoffs": item.get("tradeoffs", []) if isinstance(item.get("tradeoffs", []), list) else [],
         })
     if not normalized:
         raise ValueError("模型没有返回可用的英文诗行")
