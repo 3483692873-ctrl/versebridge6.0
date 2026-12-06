@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#24394d" />
+  <title>韵译中国 · VerseBridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="VerseBridge 首页">
+      <span class="brand-mark">韵</span>
+      <span class="brand-copy"><strong>韵译中国</strong><small>VERSEBRIDGE</small></span>
+    </a>
+    <nav class="main-nav" aria-label="主导航">
+      <a class="active" href="#translator">诗歌翻译</a>
+      <a href="#lab">韵律实验室</a>
+      <a href="#library">诗歌典藏</a>
+      <a href="#about">关于平台</a>
+    </nav>
+    <a class="top-cta" href="#translator">开始创作 <span>↗</span></a>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-glow"></div>
+      <div class="hero-content">
+        <div class="eyebrow"><span class="eyebrow-line"></span> AI POETRY TRANSLATION STUDIO</div>
+        <h1>让中国诗歌，<br /><em>在另一种语言中继续生长。</em></h1>
+        <p class="hero-desc">以人工智能连接中文诗意与英语韵律。探索每一次翻译中的声音、意象与文化转换。</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#translator">开始诗歌翻译 <span>→</span></a>
+          <a class="text-link" href="#about">了解项目理念 <span>↗</span></a>
+        </div>
+        <div class="hero-meta"><span class="dot"></span> SEMANTICS · PROSODY · CULTURE</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="moon"></div>
+        <div class="mountain mountain-back"></div>
+        <div class="mountain mountain-front"></div>
+        <div class="poem-fragment">明月照我心<br /><span>THE MOON REMEMBERS</span></div>
+        <div class="art-coordinate">31° N / 诗意之间</div>
+      </div>
+    </section>
+
+    <section class="intro-strip">
+      <div><span class="strip-number">01</span><strong>理解原诗</strong><small>语义、意象与文化语境</small></div>
+      <div><span class="strip-number">02</span><strong>生成译本</strong><small>多种策略与英语诗歌形式</small></div>
+      <div><span class="strip-number">03</span><strong>检测韵律</strong><small>韵脚、音节与重音辅助分析</small></div>
+      <div><span class="strip-number">04</span><strong>比较与修订</strong><small>让翻译取舍清晰可见</small></div>
+    </section>
+
+    <section class="section translator-section" id="translator">
+      <div class="section-heading">
+        <div><div class="eyebrow dark"><span class="eyebrow-line"></span> TRANSLATION WORKSPACE</div><h2>诗歌翻译工作室</h2></div>
+        <p>输入一首中国诗歌，设定你希望探索的英语诗歌形式。AI将生成候选译本，并提供音韵分析。</p>
+      </div>
+
+      <div class="workspace-grid">
+        <section class="panel input-panel">
+          <div class="panel-heading"><div><span class="step-label">STEP 01</span><h3>原诗与翻译设置</h3></div><span class="panel-icon">文</span></div>
+          <label class="field-label" for="poemSelect">选择示例诗歌</label>
+          <select id="poemSelect" class="control">
+            <option value="jingyesi">李白 · 静夜思（内置演示）</option>
+            <option value="luzhai">王维 · 鹿柴</option>
+            <option value="dengguanquelou">王之涣 · 登鹳雀楼</option>
+            <option value="chunwang">杜甫 · 春望</option>
+            <option value="custom">自定义输入</option>
+          </select>
+          <div class="field-row">
+            <div class="field"><label class="field-label" for="poemTitle">诗歌标题</label><input id="poemTitle" class="control" value="静夜思" /></div>
+            <div class="field"><label class="field-label" for="poemAuthor">作者</label><input id="poemAuthor" class="control" value="李白" /></div>
+          </div>
+          <label class="field-label" for="poemInput">中文原诗</label>
+          <textarea id="poemInput" class="control poem-input" rows="5">床前明月光，疑是地上霜。
+举头望明月，低头思故乡。</textarea>
+          <div class="control-hint">建议每句单独换行；系统也会尝试识别中文标点。</div>
+          <div class="divider"></div>
+          <div class="panel-subheading"><span class="step-label">STEP 02</span><h3>英语诗歌形式</h3></div>
+          <label class="field-label">翻译策略</label>
+          <div class="strategy-options">
+            <label class="choice-card"><input type="radio" name="strategy" value="faithful" /><span><strong>语义忠实</strong><small>优先保留原诗内容</small></span></label>
+            <label class="choice-card"><input type="radio" name="strategy" value="rhyme" /><span><strong>音韵优先</strong><small>优先尝试英语押韵</small></span></label>
+            <label class="choice-card selected"><input type="radio" name="strategy" value="balanced" checked /><span><strong>综合诗译</strong><small>兼顾语义、韵律与意境</small></span></label>
+            <label class="choice-card"><input type="radio" name="strategy" value="creative" /><span><strong>创造性转译</strong><small>允许适度诗性重构</small></span></label>
+          </div>
+          <div class="field-row three-cols">
+            <div class="field"><label class="field-label" for="rhymeScheme">押韵结构</label><select id="rhymeScheme" class="control"><option value="AABB">AABB</option><option value="ABAB">ABAB</option><option value="ABCB">ABCB</option><option value="FREE">自由押韵</option></select></div>
+            <div class="field"><label class="field-label" for="meter">节奏类型</label><select id="meter" class="control"><option value="iambic">抑扬格</option><option value="trochaic">扬抑格</option><option value="dactylic">扬抑抑格</option><option value="free">自由诗</option></select></div>
+            <div class="field"><label class="field-label" for="syllables">每行音节</label><select id="syllables" class="control"><option>6</option><option selected>8</option><option>10</option><option>12</option><option value="0">不限定</option></select></div>
+          </div>
+          <div class="field-row bottom-controls">
+            <div class="field"><label class="field-label" for="versionCount">生成译本数量</label><select id="versionCount" class="control"><option value="1">1 个</option><option value="3" selected>3 个</option><option value="5">5 个</option></select></div>
+            <button id="translateBtn" class="button button-primary generate-button"><span class="button-text">生成英文诗译</span><span class="button-arrow">✦</span></button>
+          </div>
+          <p class="privacy-note">提示：模型 API 密钥仅保存在服务端环境变量中，不会发送到浏览器。</p>
+        </section>
+
+        <section class="panel result-panel" aria-live="polite">
+          <div class="panel-heading"><div><span class="step-label">STEP 03</span><h3>译文与分析结果</h3></div><span id="resultStatus" class="status-pill">等待输入</span></div>
+          <div id="emptyState" class="empty-state">
+            <div class="empty-symbol">韵</div>
+            <h3>让诗意开始一次跨语言旅行</h3>
+            <p>选择左侧诗歌与翻译参数，点击“生成英文诗译”。</p>
+            <div class="empty-tags"><span>中英对照</span><span>尾韵分析</span><span>重音标注</span></div>
+          </div>
+          <div id="results" class="results hidden">
+            <div id="demoNotice" class="notice hidden">当前为内置演示数据。配置模型 API 后，可对自定义诗歌进行真实 AI 翻译。</div>
+            <div id="versionTabs" class="version-tabs"></div>
+            <div id="translationOutput"></div>
+            <div class="result-toolbar"><button id="copyBtn" class="button button-secondary">复制当前译本</button><button id="downloadBtn" class="button button-secondary">导出文本</button></div>
+            <div class="result-divider"></div>
+            <div id="analysisSummary"></div>
+          </div>
+          <div id="errorBox" class="error-box hidden" role="alert"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="section lab-section" id="lab">
+      <div class="section-heading">
+        <div><div class="eyebrow dark"><span class="eyebrow-line"></span> PROSODY LAB</div><h2>韵律实验室</h2></div>
+        <p>不只判断“是否押韵”，还要检查发音、音节和重音结构。检测结果是辅助分析，不替代人工格律判断。</p>
+      </div>
+      <div class="lab-cards">
+        <article class="lab-card"><div class="lab-card-icon">A—A</div><h3>尾韵识别</h3><p>根据单词发音，从重读元音开始比较韵脚，而不是只看拼写是否相似。</p><span>CMU Pronouncing Dictionary</span></article>
+        <article class="lab-card"><div class="lab-card-icon">˘ /</div><h3>音节与重音</h3><p>展示音节数量和词典重音，辅助观察抑扬格、扬抑格等节奏模式。</p><span>Syllable & Stress</span></article>
+        <article class="lab-card"><div class="lab-card-icon">IPA</div><h3>发音依据</h3><p>为行末词提供国际音标近似标注与发音词典依据，方便用户核查。</p><span>Pronunciation Evidence</span></article>
+      </div>
+      <div class="lab-note"><span class="note-mark">i</span><p><strong>重要说明：</strong>音节数量相同不代表格律相同。英语诗歌的实际节奏还受到语境重音、语义重音、口音和朗读方式影响。系统会给出词典层面的辅助扫描，并标记需要人工复核的部分。</p></div>
+    </section>
+
+    <section class="section library-section" id="library">
+      <div class="section-heading">
+        <div><div class="eyebrow dark"><span class="eyebrow-line"></span> POETRY ARCHIVE</div><h2>从中国诗歌出发</h2></div>
+        <p>首期以唐代绝句为主要测试语料，逐步建设可检索、可比较、可持续扩展的双语诗歌典藏。</p>
+      </div>
+      <div class="poetry-grid">
+        <button class="poetry-card" data-poem="jingyesi"><span class="poet-era">唐 · 李白</span><strong>静夜思</strong><span>月光 · 乡愁 · 记忆</span><i>↗</i></button>
+        <button class="poetry-card" data-poem="luzhai"><span class="poet-era">唐 · 王维</span><strong>鹿柴</strong><span>空山 · 人声 · 返照</span><i>↗</i></button>
+        <button class="poetry-card" data-poem="dengguanquelou"><span class="poet-era">唐 · 王之涣</span><strong>登鹳雀楼</strong><span>山河 · 远望 · 进取</span><i>↗</i></button>
+        <button class="poetry-card" data-poem="chunwang"><span class="poet-era">唐 · 杜甫</span><strong>春望</strong><span>家国 · 战乱 · 感时</span><i>↗</i></button>
+      </div>
+      <p class="archive-caption">典藏中的诗歌文本用于教学与研究演示；作品背景、注释和译本在正式发布前应逐项核验出处及版权状态。</p>
+    </section>
+
+    <section class="about-section" id="about">
+      <div class="about-inner"><div class="eyebrow"><span class="eyebrow-line"></span> ABOUT VERSEBRIDGE</div><h2>翻译，不只是意义的迁移。<br /><em>也是声音与审美的再创造。</em></h2><p>韵译中国尝试把生成式人工智能、英语音韵分析与中国古典诗歌研究结合起来，让诗歌英译中的语言选择、韵律取舍和文化转换变得可见、可比较、可讨论。</p><div class="about-foot"><span>SEMANTICS</span><span>PROSODY</span><span>CULTURE</span><span>HUMAN–AI COLLABORATION</span></div></div>
+    </section>
+  </main>
+
+  <footer class="footer"><a class="brand" href="#top"><span class="brand-mark">韵</span><span class="brand-copy"><strong>韵译中国</strong><small>VERSEBRIDGE</small></span></a><span>让中国诗歌，在另一种语言中继续生长。</span><span>© 2026 VerseBridge · Research Prototype</span></footer>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
