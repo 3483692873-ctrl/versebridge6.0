@@ -1,30 +1,302 @@
-const POEMS={jingyesi:{title:'静夜思',author:'李白',poem:'床前明月光，疑是地上霜。\n举头望明月，低头思故乡。'},luzhai:{title:'鹿柴',author:'王维',poem:'空山不见人，但闻人语响。\n返景入深林，复照青苔上。'},dengguanquelou:{title:'登鹳雀楼',author:'王之涣',poem:'白日依山尽，黄河入海流。\n欲穷千里目，更上一层楼。'},chunwang:{title:'春望',author:'杜甫',poem:'国破山河在，城春草木深。\n感时花溅泪，恨别鸟惊心。\n烽火连三月，家书抵万金。\n白头搔更短，浑欲不胜簪。'}};
-const $=id=>document.getElementById(id);let currentResult=null,currentVersion=0;
-function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
-function strategy(){return document.querySelector('input[name="strategy"]:checked')?.value||'balanced'}
-function fillPoem(key){const p=POEMS[key];if(!p)return;$('poemTitle').value=p.title;$('poemAuthor').value=p.author;$('poemInput').value=p.poem;$('poemSelect').value=key;countChars()}
-function countChars(){$('charCount').textContent=$('poemInput').value.length}
-function error(msg){$('errorBox').textContent=msg;$('errorBox').classList.remove('hidden')}
-function clearError(){$('errorBox').classList.add('hidden');$('errorBox').textContent=''}
-function setBusy(v){const b=$('translateBtn');b.disabled=v;b.querySelector('.button-text').textContent=v?'正在理解原诗并生成译文…':'生成英文诗译';$('resultStatus').textContent=v?'正在生成':'等待输入'}
-function renderTabs(){const root=$('versionTabs');root.replaceChildren();currentResult.versions.forEach((v,i)=>{const b=el('button',`version-tab ${i===currentVersion?'active':''}`,v.name||`译本 ${i+1}`);b.onclick=()=>{currentVersion=i;renderTabs();renderVersion()};root.append(b)})}
-function renderVersion(){const v=currentResult.versions[currentVersion];if(!v)return;const root=$('translationOutput');root.replaceChildren();
- const head=el('div','translation-header');head.append(el('h3','',currentResult.title||'中国诗歌'),el('p','',`${currentResult.author||'作者未知'} · ${v.style||'AI候选译本'}`));root.append(head);
- const original=el('div','original-strip');original.append(el('div','mini-label','ORIGINAL POEM · 中文原诗'));original.append(el('p','',(currentResult.original_lines||[]).join(' / ')));root.append(original);
- const label=el('div','mini-label','THE TRANSLATION · 英文诗歌');label.style.textAlign='center';root.append(label);const poem=el('div','english-poem');(v.lines||[]).forEach((line,i)=>{const p=el('p','english-line');p.append(el('span','line-no',String(i+1).padStart(2,'0')),document.createTextNode(line));poem.append(p)});root.append(poem);root.append(el('p','poem-credit','AI-generated candidate translation · 可继续比较与修订'));
- const rationale=el('section','rationale-card');rationale.append(el('div','reason-label','WHY THIS VERSION · 整体翻译思路'),el('h4','','为什么这样翻译？'),el('p','',v.overall_rationale||'本版本的整体翻译说明暂未提供。'));root.append(rationale);
- const reasons=el('section','line-reasons');reasons.append(el('div','reason-label','LINE-BY-LINE · 逐句翻译说明'),el('h4','','每一句的翻译选择'));const entries=v.line_by_line||[];if(entries.length){entries.forEach((item,i)=>{const row=el('div','line-reason'),idx=el('div','line-index',String(i+1).padStart(2,'0')),body=el('div','line-body');body.append(el('div','cn',item.original||currentResult.original_lines?.[i]||''),el('div','en',item.translation||v.lines?.[i]||''),el('div','why',item.reason||'模型未提供该句的具体说明。'));const chips=el('div','choice-chips');(item.key_choices||[]).forEach(c=>{const chip=el('span','choice-chip');chip.append(document.createTextNode(`${c.source||''} → `),el('b','',c.target||''),document.createTextNode(c.reason?`：${c.reason}`:''));chips.append(chip)});if(chips.children.length)body.append(chips);row.append(idx,body);reasons.append(row)})}else{(currentResult.original_lines||[]).forEach((line,i)=>{const row=el('div','line-reason'),body=el('div','line-body');body.append(el('div','cn',line),el('div','en',v.lines?.[i]||'—'),el('div','why','当前演示译本未提供逐句理由。真实模型生成时将返回逐句翻译说明。'));row.append(el('div','line-index',String(i+1).padStart(2,'0')),body);reasons.append(row)})}root.append(reasons);
- const culture=el('section','culture-block');culture.append(el('div','reason-label','CULTURAL CONTEXT · 文化意象'),el('h4','','怎样向英语读者解释中国诗意？'));(v.cultural_notes||[]).forEach(c=>{const row=el('div','culture-row'),body=el('p','',c.meaning||'');if(c.translation_handling)body.append(el('small','',`译文处理：${c.translation_handling}`));row.append(el('b','',c.term||'文化意象'),body);culture.append(row)});if(!culture.children.length)culture.append(el('p','','暂无文化注释。'));root.append(culture);
- const trade=(v.tradeoffs||[]).concat(v.translation_notes||[]);if(trade.length){const box=el('section','tradeoffs');box.append(el('h4','','翻译中的取舍与限制'));const ul=el('ul');trade.forEach(t=>ul.append(el('li','',t)));box.append(ul);root.append(box)}
- renderAnalysis(v.analysis||{});$('comparison').classList.toggle('hidden',currentResult.versions.length<2);renderComparison();}
-function renderComparison(){const root=$('comparison');root.replaceChildren();if(currentResult.versions.length<2)return;root.append(el('h4','','不同译本的策略比较'));const grid=el('div','compare-grid');currentResult.versions.forEach(v=>{const card=el('div','compare-item');card.append(el('b','',v.name||'译本'),el('p','',(v.lines||[]).join(' / ')),el('p','',v.overall_rationale||v.style||''));grid.append(card)});root.append(grid)}
-function renderAnalysis(a){const root=$('analysisSummary');root.replaceChildren();const checks=a.rhyme_checks||[],pass=checks.filter(x=>x.matched).length;const metrics=el('div','metric-row');[[a.scheme||'—','目标尾韵结构'],[checks.length?`${pass}/${checks.length}`:'—','韵脚组匹配'],[a.meter_label||'—','目标节奏形式']].forEach(([v,l])=>{const d=el('div','metric');d.append(el('b','',v),el('small','',l));metrics.append(d)});root.append(metrics,el('div','rhyme-title','END RHYME · 韵脚检测'));if(checks.length){checks.forEach(c=>{const r=el('div','rhyme-row');r.append(el('span','rhyme-letter',c.label),el('span','',`${(c.words||[]).join(' / ')} · ${(c.ipa||[]).join(' / ')}`),el('span',`rhyme-status${c.matched?' good':''}`,c.status));root.append(r)})}else root.append(el('div','rhyme-row','韵脚信息不足，暂无法形成有效押韵组。'));root.append(el('div','meter-title','SYLLABLE & STRESS · 音节与重音辅助扫描'));const table=el('table','meter-table'),thead=el('thead'),tr=el('tr');['诗行','音节','词典重音','辅助判断'].forEach(x=>tr.append(el('th','',x)));thead.append(tr);table.append(thead);const tb=el('tbody');(a.meter_checks||[]).forEach(r=>{const tr=el('tr');tr.append(el('td','',r.line),el('td','',r.syllables),el('td','stress',r.stress_pattern||'—'),el('td','',r.status));tb.append(tr)});table.append(tb);root.append(table);const endings=a.line_analyses||[];if(endings.length){root.append(el('div','meter-title','LINE ENDINGS · 行末词发音依据'));endings.forEach(l=>{const r=el('div','rhyme-row');r.append(el('span','rhyme-letter','IPA'),el('span','',`${l.ending_word||'—'} · ${l.ending_ipa||'暂无音标'}`),el('span','rhyme-status',`${l.syllable_count} 音节`));root.append(r)})}const ul=el('ul','limitations');(a.limitations||[]).forEach(x=>ul.append(el('li','',x)));root.append(ul)}
-function render(data){currentResult=data;currentVersion=0;$('emptyState').classList.add('hidden');$('results').classList.remove('hidden');$('demoNotice').classList.toggle('hidden',data.source!=='demo');$('resultStatus').textContent=data.source==='demo'?'内置演示':'生成完成';renderTabs();renderVersion()}
-async function translate(){clearError();const poem=$('poemInput').value.trim();if(!poem){error('请先输入中文诗歌。');return}const payload={poem,title:$('poemTitle').value.trim()||'未命名诗歌',author:$('poemAuthor').value.trim()||'未知',strategy:strategy(),rhyme_scheme:$('rhymeScheme').value,meter:$('meter').value,target_syllables:Number($('syllables').value),versions:Number($('versionCount').value),audience:$('audience').value};setBusy(true);try{const res=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await res.json();if(!res.ok)throw new Error(data.detail||`请求失败（${res.status}）`);render(data)}catch(e){error(e.message||'生成失败，请检查网络和服务配置。');$('resultStatus').textContent='生成失败'}finally{setBusy(false)}}
-function activeVersion(){return currentResult?.versions?.[currentVersion]}
-function translationText(full=false){const v=activeVersion();if(!v)return'';let out=[`${currentResult.title} · ${currentResult.author}`,'',...(v.lines||[]),'','整体翻译思路：',v.overall_rationale||'',''];if(full){out.push('逐句翻译说明：');(v.line_by_line||[]).forEach(x=>out.push(`${x.original}\n${x.translation}\n${x.reason}`));out.push('文化意象：');(v.cultural_notes||[]).forEach(x=>out.push(`${x.term}：${x.meaning}`));out.push('音韵检测报告：',JSON.stringify(v.analysis||{},null,2))}return out.join('\n')}
-function download(){const blob=new Blob([translationText(true)],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=`${currentResult?.title||'poem'}-VerseBridge.txt`;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url)}
-function saveHistory(){if(!currentResult)return;const arr=JSON.parse(localStorage.getItem('vbHistory')||'[]');arr.unshift({title:currentResult.title,author:currentResult.author,date:new Date().toLocaleString(),data:currentResult});localStorage.setItem('vbHistory',JSON.stringify(arr.slice(0,12)));updateHistoryCount();$('saveBtn').textContent='已收藏 ✓'}
-function updateHistoryCount(){const arr=JSON.parse(localStorage.getItem('vbHistory')||'[]');$('historyCount').textContent=arr.length}
-function showHistory(){const list=$('historyList');list.replaceChildren();const arr=JSON.parse(localStorage.getItem('vbHistory')||'[]');if(!arr.length)list.append(el('p','','还没有收藏的翻译。'));arr.forEach((item,i)=>{const row=el('div','history-item');row.append(el('b','',`${item.title} · ${item.author}`),el('small','',item.date));row.onclick=()=>{render(item.data);$('historyDrawer').classList.add('hidden');$('drawerShade').classList.add('hidden');$('studio').scrollIntoView()};list.append(row)});$('historyDrawer').classList.remove('hidden');$('drawerShade').classList.remove('hidden')}
-$('translateBtn').addEventListener('click',translate);$('poemInput').addEventListener('input',countChars);$('poemSelect').addEventListener('change',e=>{if(e.target.value==='custom'){$('poemTitle').value='';$('poemAuthor').value='';$('poemInput').value='';countChars()}else fillPoem(e.target.value)});document.querySelectorAll('.strategy input').forEach(i=>i.addEventListener('change',()=>{document.querySelectorAll('.strategy').forEach(x=>x.classList.remove('selected'));i.closest('.strategy').classList.add('selected')}));document.querySelectorAll('.poem-tile').forEach(b=>b.addEventListener('click',()=>{fillPoem(b.dataset.poem);$('studio').scrollIntoView({behavior:'smooth'})}));$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(translationText());$('copyBtn').textContent='已复制 ✓';setTimeout(()=>$('copyBtn').textContent='复制译文',1500)}catch{error('浏览器未授予剪贴板权限，请手动复制。')}};$('downloadBtn').onclick=download;$('saveBtn').onclick=saveHistory;$('speakBtn').onclick=()=>{const v=activeVersion();if(!v||!('speechSynthesis'in window)){error('当前浏览器不支持语音朗读。');return}speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance((v.lines||[]).join('. ')))};$('historyBtn').onclick=showHistory;$('closeHistory').onclick=()=>{$('historyDrawer').classList.add('hidden');$('drawerShade').classList.add('hidden')};$('drawerShade').onclick=$('closeHistory').onclick;updateHistoryCount();countChars();
+const POEMS = {
+  jingyesi: { title: "静夜思", author: "李白", poem: "床前明月光，疑是地上霜。\n举头望明月，低头思故乡。" },
+  luzhai: { title: "鹿柴", author: "王维", poem: "空山不见人，但闻人语响。\n返景入深林，复照青苔上。" },
+  dengguanquelou: { title: "登鹳雀楼", author: "王之涣", poem: "白日依山尽，黄河入海流。\n欲穷千里目，更上一层楼。" },
+  chunwang: { title: "春望", author: "杜甫", poem: "国破山河在，城春草木深。\n感时花溅泪，恨别鸟惊心。\n烽火连三月，家书抵万金。\n白头搔更短，浑欲不胜簪。" }
+};
+
+const $ = (id) => document.getElementById(id);
+let currentResult = null;
+let currentVersionIndex = 0;
+
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+function selectedStrategy() {
+  return document.querySelector('input[name="strategy"]:checked')?.value || "balanced";
+}
+
+function fillPoem(key) {
+  if (!POEMS[key]) return;
+  $("poemTitle").value = POEMS[key].title;
+  $("poemAuthor").value = POEMS[key].author;
+  $("poemInput").value = POEMS[key].poem;
+  $("poemSelect").value = key;
+}
+
+function setLoading(loading) {
+  const button = $("translateBtn");
+  button.disabled = loading;
+  button.querySelector(".button-text").textContent = loading ? "正在生成与分析…" : "生成英文诗译";
+  button.querySelector(".button-arrow").textContent = loading ? "···" : "✦";
+  $("resultStatus").textContent = loading ? "处理中" : "等待输入";
+}
+
+function showError(message) {
+  $("errorBox").textContent = message;
+  $("errorBox").classList.remove("hidden");
+}
+
+function clearError() {
+  $("errorBox").textContent = "";
+  $("errorBox").classList.add("hidden");
+}
+
+function makeLineList(lines, className) {
+  const wrap = make("div", className);
+  lines.forEach((line, index) => {
+    const p = make("p", "en-line");
+    const number = make("span", "line-number", String(index + 1).padStart(2, "0"));
+    p.append(number, document.createTextNode(line));
+    wrap.append(p);
+  });
+  return wrap;
+}
+
+function renderTabs() {
+  const tabs = $("versionTabs");
+  tabs.replaceChildren();
+  currentResult.versions.forEach((version, index) => {
+    const button = make("button", `version-tab${index === currentVersionIndex ? " active" : ""}`, version.name || `版本 ${index + 1}`);
+    button.type = "button";
+    button.addEventListener("click", () => {
+      currentVersionIndex = index;
+      renderTabs();
+      renderCurrentVersion();
+    });
+    tabs.append(button);
+  });
+}
+
+function renderCurrentVersion() {
+  const version = currentResult.versions[currentVersionIndex];
+  if (!version) return;
+  const output = $("translationOutput");
+  output.replaceChildren();
+
+  const title = make("h3", "poem-result-title", currentResult.title || "中国古典诗歌");
+  const subtitle = make("p", "poem-result-subtitle", `${currentResult.author || "作者未知"} · ${version.style || "AI生成译本"}`);
+  output.append(title, subtitle);
+
+  const originalBox = make("div", "original-box");
+  originalBox.append(make("div", "mini-label", "ORIGINAL POEM · 中文原诗"));
+  const originalText = make("p");
+  originalText.textContent = currentResult.original_lines.join(" / ");
+  originalBox.append(originalText);
+  output.append(originalBox);
+
+  const englishLabel = make("div", "mini-label", "ENGLISH VERSE · 英文译文");
+  englishLabel.style.textAlign = "center";
+  output.append(englishLabel, makeLineList(version.lines || [], "english-poem"));
+
+  const notes = make("div", "translation-notes");
+  notes.append(make("h4", "", "翻译取舍说明"));
+  const noteList = make("ul");
+  (version.translation_notes || []).forEach((note) => noteList.append(make("li", "", note)));
+  if (!noteList.children.length) noteList.append(make("li", "", "暂无翻译说明。"));
+  notes.append(noteList);
+  output.append(notes);
+
+  const culture = make("div", "culture-notes");
+  culture.append(make("h4", "", "文化意象说明"));
+  (version.cultural_notes || []).forEach((item) => {
+    const row = make("div", "culture-item");
+    row.append(make("strong", "", item.term || "文化意象"), make("span", "", item.meaning || ""));
+    culture.append(row);
+  });
+  output.append(culture);
+  renderAnalysis(version.analysis || {});
+}
+
+function renderAnalysis(analysis) {
+  const root = $("analysisSummary");
+  root.replaceChildren();
+  const heading = make("div", "analysis-heading");
+  heading.append(make("h4", "", "音韵检测报告"), make("span", "", "PRONUNCIATION-BASED ANALYSIS"));
+  root.append(heading);
+
+  const metrics = make("div", "metric-row");
+  const knownRhyme = (analysis.rhyme_checks || []).length;
+  const passedRhyme = (analysis.rhyme_checks || []).filter((x) => x.matched).length;
+  const rhymeValue = analysis.rhyme_pass === null || analysis.rhyme_pass === undefined ? "—" : `${passedRhyme}/${knownRhyme}`;
+  const items = [
+    [analysis.scheme || "—", "目标尾韵结构"],
+    [rhymeValue, "韵脚组匹配"],
+    [analysis.meter_label || "—", "目标节奏形式"],
+  ];
+  items.forEach(([value, label]) => {
+    const card = make("div", "metric");
+    card.append(make("strong", "", value), make("small", "", label));
+    metrics.append(card);
+  });
+  root.append(metrics);
+
+  const rhymeList = make("div", "rhyme-list");
+  const rhymeTitle = make("div", "mini-label", "END RHYME · 尾韵检测");
+  rhymeList.append(rhymeTitle);
+  if (knownRhyme) {
+    analysis.rhyme_checks.forEach((check) => {
+      const row = make("div", "rhyme-item");
+      row.append(make("span", "rhyme-letter", check.label));
+      row.append(make("span", "", `${(check.words || []).join(" / ")} · ${(check.ipa || []).join(" / ")}`));
+      row.append(make("span", `rhyme-status${check.matched ? " good" : ""}`, check.status));
+      rhymeList.append(row);
+    });
+  } else {
+    rhymeList.append(make("div", "rhyme-item", "当前诗行数量或韵脚信息不足，暂无法形成押韵组。"));
+  }
+  root.append(rhymeList);
+
+  const meterTitle = make("div", "mini-label", "SYLLABLE & STRESS · 音节与重音辅助扫描");
+  meterTitle.style.marginTop = "17px";
+  root.append(meterTitle);
+  const table = make("table", "meter-table");
+  const thead = make("thead");
+  const header = make("tr");
+  ["诗行", "音节", "词典重音序列", "辅助判断"].forEach((t) => header.append(make("th", "", t)));
+  thead.append(header);
+  table.append(thead);
+  const tbody = make("tbody");
+  (analysis.meter_checks || []).forEach((row) => {
+    const tr = make("tr");
+    tr.append(make("td", "", row.line));
+    tr.append(make("td", "", row.syllables));
+    tr.append(make("td", "stress-pattern", row.stress_pattern || "—"));
+    tr.append(make("td", "", row.status));
+    tbody.append(tr);
+  });
+  table.append(tbody);
+  root.append(table);
+
+  const lines = analysis.line_analyses || [];
+  if (lines.length) {
+    const detailTitle = make("div", "mini-label", "LINE ENDINGS · 行末词发音依据");
+    detailTitle.style.marginTop = "17px";
+    root.append(detailTitle);
+    lines.forEach((line, index) => {
+      const detail = make("div", "rhyme-item");
+      detail.append(make("span", "rhyme-letter", String(index + 1)));
+      detail.append(make("span", "", `${line.ending_word || "—"} · ${line.ending_ipa || "暂无音标"}`));
+      detail.append(make("span", "rhyme-status", `${line.syllable_count} 音节`));
+      root.append(detail);
+    });
+  }
+
+  const limitations = make("ul", "analysis-limitations");
+  (analysis.limitations || []).forEach((text) => limitations.append(make("li", "", text)));
+  root.append(limitations);
+}
+
+function renderResult(data) {
+  currentResult = data;
+  currentVersionIndex = 0;
+  $("emptyState").classList.add("hidden");
+  $("results").classList.remove("hidden");
+  $("demoNotice").classList.toggle("hidden", data.source !== "demo");
+  $("resultStatus").textContent = data.source === "demo" ? "演示模式" : "分析完成";
+  renderTabs();
+  renderCurrentVersion();
+}
+
+async function translate() {
+  clearError();
+  const poem = $("poemInput").value.trim();
+  if (!poem) {
+    showError("请先输入一首中文诗歌。");
+    return;
+  }
+  const payload = {
+    poem,
+    title: $("poemTitle").value.trim() || "未命名诗歌",
+    author: $("poemAuthor").value.trim() || "未知",
+    strategy: selectedStrategy(),
+    rhyme_scheme: $("rhymeScheme").value,
+    meter: $("meter").value,
+    target_syllables: Number($("syllables").value),
+    versions: Number($("versionCount").value),
+  };
+  setLoading(true);
+  try {
+    const response = await fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `请求失败（${response.status}）`);
+    renderResult(data);
+  } catch (error) {
+    showError(error.message || "发生未知错误，请检查服务是否启动。");
+    $("resultStatus").textContent = "生成失败";
+  } finally {
+    setLoading(false);
+  }
+}
+
+function currentTranslationText() {
+  if (!currentResult) return "";
+  const version = currentResult.versions[currentVersionIndex];
+  return [
+    `${currentResult.title || "诗歌"} · ${currentResult.author || "作者未知"}`,
+    version.name || "英文译本",
+    "",
+    ...version.lines,
+    "",
+    "Translation notes:",
+    ...(version.translation_notes || []),
+  ].join("\n");
+}
+
+function downloadText() {
+  const text = currentTranslationText();
+  if (!text) return;
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = make("a");
+  a.href = url;
+  a.download = `${currentResult.title || "verse"}-translation.txt`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+$("translateBtn").addEventListener("click", translate);
+$("poemSelect").addEventListener("change", (event) => {
+  if (event.target.value === "custom") {
+    $("poemTitle").value = "";
+    $("poemAuthor").value = "";
+    $("poemInput").value = "";
+    $("poemInput").focus();
+  } else {
+    fillPoem(event.target.value);
+  }
+});
+document.querySelectorAll(".choice-card input").forEach((input) => {
+  input.addEventListener("change", () => {
+    document.querySelectorAll(".choice-card").forEach((card) => card.classList.remove("selected"));
+    input.closest(".choice-card").classList.add("selected");
+  });
+});
+document.querySelectorAll(".poetry-card").forEach((button) => {
+  button.addEventListener("click", () => {
+    fillPoem(button.dataset.poem);
+    $("translator").scrollIntoView({ behavior: "smooth" });
+  });
+});
+$("copyBtn").addEventListener("click", async () => {
+  const text = currentTranslationText();
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    $("copyBtn").textContent = "已复制";
+    setTimeout(() => { $("copyBtn").textContent = "复制当前译本"; }, 1400);
+  } catch {
+    showError("浏览器未授予剪贴板权限，请手动选择并复制译文。");
+  }
+});
+$("downloadBtn").addEventListener("click", downloadText);
