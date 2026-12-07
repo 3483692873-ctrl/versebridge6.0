@@ -1,0 +1,1 @@
+exports.handler = async () => ({statusCode:200,headers:{"content-type":"application/json"},body:JSON.stringify({ok:true,llm_configured:!!(process.env.LLM_API_KEY&&process.env.LLM_MODEL),runtime:"netlify-functions-node"})});
